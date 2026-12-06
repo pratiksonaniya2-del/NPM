@@ -21,31 +21,31 @@ function printHelp() {
   const cliName = pkg.name;
   console.log(`
 ${color.bold(cliName)} v${pkg.version}
-Scaffold React (Vite + Express + MongoDB), Next.js (App Router + MongoDB), or Express-only projects.
+Scaffold Normal Backend (Express + MongoDB), Next.js Setup (standalone or existing app), or React Full-Stack.
 
 ${color.bold("Usage:")}
   npx ${cliName} [project-folder] [options]
   npm create api-structure [project-folder] -- [options]
 
 ${color.bold("Stack Options:")}
-  -s, --stack <name>  Select stack: react | nextjs | express
-  --react             Full-stack React (Vite + Tailwind) + Express & MongoDB
-  --next, --nextjs    Next.js App Router + MongoDB + Auth + Tailwind CSS
-  --express           Express + MongoDB REST API backend only
+  -s, --stack <name>  Select stack: express | nextjs | react
+  --express           Normal Backend: Express + MongoDB REST API (default)
+  --next, --nextjs    Next.js Setup (auto-detects existing Next.js app or creates new)
+  --react             Full-Stack React (Vite + Tailwind) + Express & MongoDB
   --js / --ts         Language for Next.js (default: js)
   --tailwind          Include Tailwind CSS in Next.js (default: true)
   --no-tailwind       Skip Tailwind CSS in Next.js
 
 ${color.bold("General Options:")}
-  -y, --yes           Skip prompts and use defaults (default stack: react)
-  -p, --port <num>    Set server port (default: 5000 for react/express, 3000 for nextjs)
+  -y, --yes           Skip prompts and use defaults (default stack: express, or nextjs if Next.js detected)
+  -p, --port <num>    Set server port (default: 5000 for express/react, 3000 for nextjs)
   --no-install        Generate structure without running npm install
   --force             Overwrite conflicting files in target folder
   -h, --help          Show this help message
   -v, --version       Show package version
 
 ${color.bold("Included Packages:")}
-  Express/Server:   ${Object.keys(DEPENDENCIES).join(", ")} (+ ${Object.keys(DEV_DEPENDENCIES).join(", ")})
+  Normal Backend:   ${Object.keys(DEPENDENCIES).join(", ")} (+ ${Object.keys(DEV_DEPENDENCIES).join(", ")})
   React Client:     ${Object.keys(REACT_CLIENT_DEPENDENCIES).join(", ")}, vite, tailwindcss
   Next.js:          ${Object.keys(NEXTJS_DEPENDENCIES).join(", ")}, tailwindcss
 `);

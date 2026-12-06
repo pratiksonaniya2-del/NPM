@@ -211,12 +211,23 @@ export default User;
 `;
 }
 
-function buildAuthLibFile(isTs) {
+function resolveImport(hasAtAlias, aliasPath, relativePath) {
+  return hasAtAlias ? aliasPath : relativePath;
+}
+
+function buildAuthLibFile(isTs, hasAtAlias = true) {
+  const dbImport = resolveImport(hasAtAlias, "@/lib/db", "./db");
+  const userImport = resolveImport(
+    hasAtAlias,
+    "@/models/user.model",
+    "../models/user.model"
+  );
+
   if (isTs) {
     return `import { cookies } from "next/headers";
 import jwt, { type JwtPayload, type SignOptions } from "jsonwebtoken";
-import connectDB from "@/lib/db";
-import User, { type IUser } from "@/models/user.model";
+import connectDB from "${dbImport}";
+import User, { type IUser } from "${userImport}";
 
 export const COOKIE_NAME = "accessToken";
 
@@ -277,8 +288,8 @@ export async function getCurrentUserFromCookies(): Promise<IUser | null> {
 
   return `import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
-import connectDB from "@/lib/db";
-import User from "@/models/user.model";
+import connectDB from "${dbImport}";
+import User from "${userImport}";
 
 export const COOKIE_NAME = "accessToken";
 
@@ -328,10 +339,11 @@ export async function getCurrentUserFromCookies() {
 `;
 }
 
-function buildHealthRouteFile(isTs) {
+function buildHealthRouteFile(isTs, hasAtAlias = true) {
+  const dbImport = resolveImport(hasAtAlias, "@/lib/db", "../../../lib/db");
   return `import mongoose from "mongoose";
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import connectDB from "${dbImport}";
 
 const DB_STATUS_MAP${isTs ? ": Record<number, string>" : ""} = {
   0: "disconnected",
@@ -370,14 +382,21 @@ export async function GET() {
 `;
 }
 
-function buildRegisterRouteFile(isTs) {
+function buildRegisterRouteFile(isTs, hasAtAlias = true) {
   const typeImport = isTs ? "import { NextRequest, NextResponse } from \"next/server\";" : "import { NextResponse } from \"next/server\";";
   const reqParam = isTs ? "request: NextRequest" : "request";
+  const dbImport = resolveImport(hasAtAlias, "@/lib/db", "../../../../lib/db");
+  const userImport = resolveImport(
+    hasAtAlias,
+    "@/models/user.model",
+    "../../../../models/user.model"
+  );
+  const authImport = resolveImport(hasAtAlias, "@/lib/auth", "../../../../lib/auth");
 
   return `${typeImport}
-import connectDB from "@/lib/db";
-import User from "@/models/user.model";
-import { COOKIE_NAME, getCookieOptions, signAccessToken } from "@/lib/auth";
+import connectDB from "${dbImport}";
+import User from "${userImport}";
+import { COOKIE_NAME, getCookieOptions, signAccessToken } from "${authImport}";
 
 export async function POST(${reqParam}) {
   try {
@@ -445,14 +464,21 @@ export async function POST(${reqParam}) {
 `;
 }
 
-function buildLoginRouteFile(isTs) {
+function buildLoginRouteFile(isTs, hasAtAlias = true) {
   const typeImport = isTs ? "import { NextRequest, NextResponse } from \"next/server\";" : "import { NextResponse } from \"next/server\";";
   const reqParam = isTs ? "request: NextRequest" : "request";
+  const dbImport = resolveImport(hasAtAlias, "@/lib/db", "../../../../lib/db");
+  const userImport = resolveImport(
+    hasAtAlias,
+    "@/models/user.model",
+    "../../../../models/user.model"
+  );
+  const authImport = resolveImport(hasAtAlias, "@/lib/auth", "../../../../lib/auth");
 
   return `${typeImport}
-import connectDB from "@/lib/db";
-import User from "@/models/user.model";
-import { COOKIE_NAME, getCookieOptions, signAccessToken } from "@/lib/auth";
+import connectDB from "${dbImport}";
+import User from "${userImport}";
+import { COOKIE_NAME, getCookieOptions, signAccessToken } from "${authImport}";
 
 export async function POST(${reqParam}) {
   try {
@@ -508,9 +534,10 @@ export async function POST(${reqParam}) {
 `;
 }
 
-function buildLogoutRouteFile() {
+function buildLogoutRouteFile(hasAtAlias = true) {
+  const authImport = resolveImport(hasAtAlias, "@/lib/auth", "../../../../lib/auth");
   return `import { NextResponse } from "next/server";
-import { COOKIE_NAME, getCookieOptions } from "@/lib/auth";
+import { COOKIE_NAME, getCookieOptions } from "${authImport}";
 
 export async function POST() {
   const response = NextResponse.json(
@@ -524,9 +551,10 @@ export async function POST() {
 `;
 }
 
-function buildMeRouteFile() {
+function buildMeRouteFile(hasAtAlias = true) {
+  const authImport = resolveImport(hasAtAlias, "@/lib/auth", "../../../../lib/auth");
   return `import { NextResponse } from "next/server";
-import { getCurrentUserFromCookies } from "@/lib/auth";
+import { getCurrentUserFromCookies } from "${authImport}";
 
 export async function GET() {
   const user = await getCurrentUserFromCookies();
@@ -988,6 +1016,9 @@ export function buildNextjsProjectFiles({
   port = 3000,
   language = "js",
   tailwind = true,
+  inject = false,
+  useSrcDir = true,
+  hasAtAlias = true,
 }) {
   const isTs = language === "ts";
   const ext = isTs ? "ts" : "js";
@@ -995,6 +1026,57 @@ export function buildNextjsProjectFiles({
   const pkgName = sanitizePackageName(projectName);
   const dbName = toDatabaseName(pkgName);
   const jwtSecret = crypto.randomBytes(32).toString("hex");
+  const prefix = useSrcDir ? "src/" : "";
+
+  const envLocal = [
+    `MONGODB_URI=mongodb://127.0.0.1:27017/${dbName}`,
+    `JWT_SECRET=${jwtSecret}`,
+    "JWT_EXPIRES_IN=7d",
+    `NEXT_PUBLIC_APP_URL=http://localhost:${port}`,
+    "",
+  ].join("\n");
+
+  const envExample = [
+    `MONGODB_URI=mongodb://127.0.0.1:27017/${dbName}`,
+    "JWT_SECRET=replace-with-your-super-secret-jwt-key",
+    "JWT_EXPIRES_IN=7d",
+    `NEXT_PUBLIC_APP_URL=http://localhost:${port}`,
+    "",
+  ].join("\n");
+
+  const apiFiles = [
+    { path: `${prefix}lib/db.${ext}`, content: buildDbFile(isTs) },
+    { path: `${prefix}models/user.model.${ext}`, content: buildUserModelFile(isTs) },
+    { path: `${prefix}lib/auth.${ext}`, content: buildAuthLibFile(isTs, hasAtAlias) },
+    {
+      path: `${prefix}app/api/health/route.${ext}`,
+      content: buildHealthRouteFile(isTs, hasAtAlias),
+    },
+    {
+      path: `${prefix}app/api/auth/register/route.${ext}`,
+      content: buildRegisterRouteFile(isTs, hasAtAlias),
+    },
+    {
+      path: `${prefix}app/api/auth/login/route.${ext}`,
+      content: buildLoginRouteFile(isTs, hasAtAlias),
+    },
+    {
+      path: `${prefix}app/api/auth/logout/route.${ext}`,
+      content: buildLogoutRouteFile(hasAtAlias),
+    },
+    {
+      path: `${prefix}app/api/auth/me/route.${ext}`,
+      content: buildMeRouteFile(hasAtAlias),
+    },
+  ];
+
+  if (inject) {
+    return [
+      { path: ".env.local", content: envLocal, envAppendOnly: true },
+      { path: ".env.example", content: envExample, envAppendOnly: true },
+      ...apiFiles,
+    ];
+  }
 
   const devScript = port === 3000 ? "next dev" : `next dev -p ${port}`;
   const startScript = port === 3000 ? "next start" : `next start -p ${port}`;
@@ -1099,22 +1181,6 @@ export default nextConfig;
         )}\n`,
       };
 
-  const envLocal = [
-    `MONGODB_URI=mongodb://127.0.0.1:27017/${dbName}`,
-    `JWT_SECRET=${jwtSecret}`,
-    "JWT_EXPIRES_IN=7d",
-    `NEXT_PUBLIC_APP_URL=http://localhost:${port}`,
-    "",
-  ].join("\n");
-
-  const envExample = [
-    `MONGODB_URI=mongodb://127.0.0.1:27017/${dbName}`,
-    "JWT_SECRET=replace-with-your-super-secret-jwt-key",
-    "JWT_EXPIRES_IN=7d",
-    `NEXT_PUBLIC_APP_URL=http://localhost:${port}`,
-    "",
-  ].join("\n");
-
   const gitignore = [
     "# Dependencies",
     "node_modules/",
@@ -1200,7 +1266,7 @@ npm run dev
 Open \`http://localhost:${port}\` in your browser.
 `;
 
-  const files = [
+  return [
     { path: "package.json", content: `${JSON.stringify(packageJson, null, 2)}\n` },
     nextConfigFile,
     aliasConfigFile,
@@ -1223,23 +1289,7 @@ export default config;
     { path: ".env.example", content: envExample },
     { path: ".gitignore", content: gitignore },
     { path: "README.md", content: readme },
-    { path: "src/lib/db." + ext, content: buildDbFile(isTs) },
-    { path: "src/models/user.model." + ext, content: buildUserModelFile(isTs) },
-    { path: "src/lib/auth." + ext, content: buildAuthLibFile(isTs) },
-    { path: "src/app/api/health/route." + ext, content: buildHealthRouteFile(isTs) },
-    {
-      path: "src/app/api/auth/register/route." + ext,
-      content: buildRegisterRouteFile(isTs),
-    },
-    {
-      path: "src/app/api/auth/login/route." + ext,
-      content: buildLoginRouteFile(isTs),
-    },
-    {
-      path: "src/app/api/auth/logout/route." + ext,
-      content: buildLogoutRouteFile(),
-    },
-    { path: "src/app/api/auth/me/route." + ext, content: buildMeRouteFile() },
+    ...apiFiles,
     { path: "src/app/globals.css", content: globalsCss },
     { path: "src/app/layout." + jsxExt, content: buildLayoutFile(pkgName, isTs) },
     { path: "src/app/page." + jsxExt, content: buildHomePageFile(isTs) },
@@ -1249,6 +1299,4 @@ export default config;
       content: buildRegisterPageFile(isTs),
     },
   ];
-
-  return files;
 }

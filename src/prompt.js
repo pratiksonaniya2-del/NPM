@@ -1,6 +1,8 @@
+import path from "node:path";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { DEFAULT_CONFIG, STACKS } from "./constants.js";
+import { detectExistingNextjs } from "./detect.js";
 
 const useColor = Boolean(process.stdout.isTTY && !process.env.NO_COLOR);
 
@@ -17,17 +19,22 @@ export const color = {
 
 export function normalizeStack(raw) {
   const value = String(raw || "").trim().toLowerCase();
-  if (value === "1" || value === "react") {
-    return STACKS.REACT;
+  if (
+    value === "1" ||
+    value === "express" ||
+    value === "normal" ||
+    value === "backend"
+  ) {
+    return STACKS.EXPRESS;
   }
   if (value === "2" || value === "next" || value === "nextjs" || value === "next.js") {
     return STACKS.NEXTJS;
   }
-  if (value === "3" || value === "express") {
-    return STACKS.EXPRESS;
+  if (value === "3" || value === "react" || value === "fullstack") {
+    return STACKS.REACT;
   }
   throw new Error(
-    `Invalid stack "${raw}". Choose react, nextjs, or express.`
+    `Invalid stack "${raw}". Choose express, nextjs, or react.`
   );
 }
 
@@ -125,19 +132,30 @@ export async function collectOptions(parsedArgs) {
   const nonInteractive = parsedArgs.yes || !process.stdin.isTTY;
 
   if (nonInteractive) {
-    const stack = parsedArgs.stack || DEFAULT_CONFIG.stack;
+    const targetDir = parsedArgs.targetDir || DEFAULT_CONFIG.projectName;
+    const targetPath = path.resolve(process.cwd(), targetDir);
+    const existingNext = detectExistingNextjs(targetPath);
+    const stack =
+      parsedArgs.stack || (existingNext ? STACKS.NEXTJS : DEFAULT_CONFIG.stack);
+    const inject = stack === STACKS.NEXTJS && Boolean(existingNext);
     const defaultPort =
       stack === STACKS.NEXTJS ? DEFAULT_CONFIG.nextPort : DEFAULT_CONFIG.port;
 
     return {
-      targetDir: parsedArgs.targetDir || DEFAULT_CONFIG.projectName,
+      targetDir,
       stack,
-      language: parsedArgs.language || DEFAULT_CONFIG.language,
+      language:
+        parsedArgs.language ||
+        (inject ? existingNext.language : DEFAULT_CONFIG.language),
       tailwind: parsedArgs.tailwind ?? DEFAULT_CONFIG.tailwind,
       port: parsedArgs.port ?? defaultPort,
       install: parsedArgs.install,
       force: parsedArgs.force,
       interactive: false,
+      inject,
+      useSrcDir: inject ? existingNext.useSrcDir : true,
+      hasAtAlias: inject ? existingNext.hasAtAlias : true,
+      existingNext,
     };
   }
 
@@ -145,28 +163,47 @@ export async function collectOptions(parsedArgs) {
   try {
     let targetDir = parsedArgs.targetDir;
     if (!targetDir) {
+      const detectedHere = detectExistingNextjs(process.cwd());
+      const defaultFolder = detectedHere ? "." : DEFAULT_CONFIG.projectName;
       const answer = await rl.question(
-        color.cyan(`? Project folder (use "." for current folder) [${DEFAULT_CONFIG.projectName}]: `)
+        color.cyan(`? Project folder (use "." for current folder) [${defaultFolder}]: `)
       );
-      targetDir = answer.trim() || DEFAULT_CONFIG.projectName;
+      targetDir = answer.trim() || defaultFolder;
+    }
+
+    const targetPath = path.resolve(process.cwd(), targetDir);
+    const existingNext = detectExistingNextjs(targetPath);
+
+    if (existingNext) {
+      console.log(
+        color.green(
+          `Detected existing Next.js app (${existingNext.language === "ts" ? "TypeScript" : "JavaScript"}, ${existingNext.useSrcDir ? "src/" : "app/"} directory).`
+        )
+      );
     }
 
     let stack = parsedArgs.stack;
     if (!stack) {
-      console.log(color.cyan("? Select framework / stack:"));
-      console.log("  1) React (Full-Stack: client/ React Vite + server/ Express & MongoDB)");
-      console.log("  2) Next.js (App Router + MongoDB + Auth + Tailwind)");
-      console.log("  3) Express only (REST API backend)");
-      const stackAnswer = await rl.question(color.cyan("  Choice [1]: "));
+      const defaultChoice = existingNext ? "2" : "1";
+      console.log(color.cyan("? What do you want to setup?"));
+      console.log("  1) Normal Backend (Express + MongoDB REST API)");
+      console.log("  2) Next.js Setup (App Router + MongoDB + Auth API)");
+      console.log("  3) Full-Stack React + Express (client/ React Vite + server/ Express & MongoDB)");
+      const stackAnswer = await rl.question(color.cyan(`  Choice [${defaultChoice}]: `));
       stack = stackAnswer.trim()
         ? normalizeStack(stackAnswer.trim())
-        : STACKS.REACT;
+        : existingNext
+          ? STACKS.NEXTJS
+          : STACKS.EXPRESS;
     }
 
-    let language = parsedArgs.language || DEFAULT_CONFIG.language;
+    const inject = stack === STACKS.NEXTJS && Boolean(existingNext);
+    let language =
+      parsedArgs.language ||
+      (inject ? existingNext.language : DEFAULT_CONFIG.language);
     let tailwind = parsedArgs.tailwind ?? DEFAULT_CONFIG.tailwind;
 
-    if (stack === STACKS.NEXTJS) {
+    if (stack === STACKS.NEXTJS && !inject) {
       if (!parsedArgs.language) {
         console.log(color.cyan("? Select Next.js language:"));
         console.log("  1) JavaScript (.js / .jsx)");
@@ -189,12 +226,14 @@ export async function collectOptions(parsedArgs) {
     const defaultPort =
       stack === STACKS.NEXTJS ? DEFAULT_CONFIG.nextPort : DEFAULT_CONFIG.port;
     let port = parsedArgs.port;
-    if (port === null) {
+    if (port === null && !inject) {
       const portLabel = stack === STACKS.REACT ? "Backend server port" : "Server port";
       const portAnswer = await rl.question(
         color.cyan(`? ${portLabel} [${defaultPort}]: `)
       );
       port = portAnswer.trim() ? parsePort(portAnswer.trim()) : defaultPort;
+    } else if (port === null) {
+      port = defaultPort;
     }
 
     let install = parsedArgs.install;
@@ -217,6 +256,10 @@ export async function collectOptions(parsedArgs) {
       install,
       force: parsedArgs.force,
       interactive: true,
+      inject,
+      useSrcDir: inject ? existingNext.useSrcDir : true,
+      hasAtAlias: inject ? existingNext.hasAtAlias : true,
+      existingNext,
     };
   } finally {
     rl.close();

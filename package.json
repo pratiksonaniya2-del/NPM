@@ -1,6 +1,6 @@
 {
   "name": "create-api-structure",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Zero-dependency CLI to scaffold React (Vite + Express + MongoDB), Next.js (App Router + MongoDB + Auth + Tailwind), or Express-only REST API projects with automatic dependency installation.",
   "type": "module",
   "bin": {

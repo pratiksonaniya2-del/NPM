@@ -1,135 +1,71 @@
 # create-api-structure
 
-A zero-dependency CLI to scaffold **React (Vite + Express + MongoDB)**, **Next.js (App Router + MongoDB + Auth + Tailwind CSS)**, or **Express-only** REST API projects—complete with folders, starter code, environment files, and automatic dependency installation.
+A zero-dependency CLI to scaffold a **Normal Backend (Express + MongoDB)**, **Next.js Setup (standalone or inside an existing Next.js project)**, or **Full-Stack React + Express** workspace—with folders, starter files, `.env` configs, and automatic dependency installation.
 
 ---
 
 ## Features
 
-- **Interactive Stack Choice** — Prompts you to choose **React**, **Next.js**, or **Express only**, then installs the exact matching packages and project structure automatically.
+- **Smart Interactive Setup** — Asks what you want to set up:
+  1. **Normal Backend** (`Express + MongoDB REST API`)
+  2. **Next.js Setup** (`App Router + MongoDB + Auth API`) — automatically detects if you run it inside an existing Next.js app!
+  3. **Full-Stack React + Express** (`client/` React Vite + `server/` Express & MongoDB)
+- **Existing Next.js Auto-Detect** — When run inside an existing `create-next-app` directory, it preserves your existing `package.json`, pages, and `.env.local` keys, injects `lib/db`, `lib/auth`, `models/user.model`, and `app/api/{health,auth/*}` into `src/` or `app/`, and installs `mongoose`, `bcryptjs`, and `jsonwebtoken`.
 - **Zero CLI Dependencies** — Instant `npx` / `npm create` startup.
-- **Modern Stacks**:
-  - **React Full-Stack (`--react`)**: `client/` (React 19 + Vite 8 + Tailwind CSS v4 + React Router + Axios with `/api` proxy) + `server/` (Express 5 + Mongoose 9 + bcryptjs + JWT + Multer + Helmet + Morgan + Nodemon) + root `npm run dev` via `concurrently`.
-  - **Next.js (`--nextjs`)**: App Router (`src/app/`), **JavaScript or TypeScript** (`--js` / `--ts`), Tailwind CSS v4 (`--no-tailwind` to disable), cached Mongoose DB helper (`src/lib/db`), User model, JWT cookie helpers (`src/lib/auth`), `/api/health` + `/api/auth/*` route handlers, and starter `/`, `/login`, `/register` pages.
-  - **Express Backend Only (`--express`)**: Modular ESM MVC backend (`config`, `controllers`, `middlewares`, `models`, `routes`, `uploads`, `utils`, `.env`, `.gitignore`, `app.js`, `server.js`).
 - **Auto-generated Secure `JWT_SECRET`** inside `.env` / `.env.local`.
 
 ---
 
 ## Usage
 
-Interactive setup (asks React vs Next.js vs Express):
-
-```bash
-npm create api-structure my-app
-```
-
-Or with `npx`:
+Interactive setup (asks Normal Backend vs Next.js Setup vs Full-Stack React + Express):
 
 ```bash
 npx create-api-structure my-app
 ```
 
-Or scaffold directly inside the current folder:
+Or inside an existing folder (for example, inside your Next.js app):
 
 ```bash
 npx create-api-structure .
 ```
 
+Or via `npm create`:
+
+```bash
+npm create api-structure my-app
+```
+
 ### Quick Non-Interactive Examples
 
 ```bash
-# React (Vite + Tailwind) + Express + MongoDB full-stack
-npx create-api-structure my-react-app --react -y
+# 1. Normal Backend (Express + MongoDB REST API — default)
+npx create-api-structure my-backend -y
 
-# Next.js (JavaScript) + MongoDB + Auth + Tailwind
+# 2. Next.js Setup (auto-injects if inside existing Next.js app, or creates new JS/TS app)
 npx create-api-structure my-next-app --nextjs -y
-
-# Next.js (TypeScript) + MongoDB + Auth + Tailwind
 npx create-api-structure my-next-ts --nextjs --ts -y
 
-# Express + MongoDB REST API only
-npx create-api-structure my-api --express -y
+# 3. Full-Stack React (Vite + Tailwind) + Express + MongoDB
+npx create-api-structure my-fullstack --react -y
 ```
 
 ### CLI Options
 
 | Flag | Description |
 | --- | --- |
-| `-s, --stack <name>` | Stack to generate: `react`, `nextjs`, or `express` |
-| `--react` | Shortcut for `--stack react` |
-| `--next`, `--nextjs` | Shortcut for `--stack nextjs` |
-| `--express` | Shortcut for `--stack express` |
+| `-s, --stack <name>` | Stack to generate: `express`, `nextjs`, or `react` |
+| `--express` | Normal Backend (Express + MongoDB REST API — default) |
+| `--next`, `--nextjs` | Next.js Setup (auto-detects existing Next.js app or creates new) |
+| `--react` | Full-Stack React (Vite + Tailwind) + Express & MongoDB |
 | `--js` / `--ts` | Select JavaScript or TypeScript for Next.js (default: `js`) |
-| `--tailwind` / `--no-tailwind` | Toggle Tailwind CSS for Next.js (default: enabled) |
-| `-y, --yes` | Skip interactive prompts and use defaults |
-| `-p, --port <number>` | Set port (`5000` for React/Express server, `3000` for Next.js) |
+| `--tailwind` / `--no-tailwind` | Toggle Tailwind CSS for standalone Next.js (default: enabled) |
+| `-y, --yes` | Skip prompts and use defaults (`express`, or `nextjs` if inside Next.js app) |
+| `-p, --port <number>` | Set port (`5000` for Express/React, `3000` for Next.js) |
 | `--no-install` | Create files without running `npm install` |
 | `--force` | Overwrite conflicting files in target folder |
 | `-h, --help` | Show CLI help |
 | `-v, --version` | Show CLI version |
-
----
-
-## Generated Project Structures
-
-### 1. React Full-Stack (`--react`)
-
-```text
-my-app/
-├── client/
-│   ├── src/
-│   │   ├── api/axios.js
-│   │   ├── pages/{Home,Login,Register}.jsx
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── index.html
-│   ├── vite.config.js
-│   └── package.json
-├── server/
-│   ├── config/{db,env}.js
-│   ├── controllers/{auth,health}.controller.js
-│   ├── middlewares/{auth,error,multer}.middleware.js
-│   ├── models/user.model.js
-│   ├── routes/{auth,health}.routes.js
-│   ├── uploads/.gitkeep
-│   ├── utils/{ApiError,ApiResponse,asyncHandler}.js
-│   ├── .env
-│   ├── .env.example
-│   ├── app.js
-│   ├── server.js
-│   └── package.json
-├── .gitignore
-├── README.md
-└── package.json
-```
-
-### 2. Next.js (`--nextjs`)
-
-```text
-my-next-app/
-├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── auth/{login,logout,me,register}/route.js
-│   │   │   └── health/route.js
-│   │   ├── login/page.jsx
-│   │   ├── register/page.jsx
-│   │   ├── globals.css
-│   │   ├── layout.jsx
-│   │   └── page.jsx
-│   ├── lib/{auth,db}.js
-│   └── models/user.model.js
-├── .env.local
-├── .env.example
-├── .gitignore
-├── jsconfig.json / tsconfig.json
-├── next.config.mjs / next.config.ts
-├── postcss.config.mjs
-├── README.md
-└── package.json
-```
 
 ---
 

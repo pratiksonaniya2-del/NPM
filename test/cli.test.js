@@ -97,9 +97,11 @@ test("parseArgs and normalizers handle stack, language, tailwind, and port flags
   assert.equal(nextArgs.force, true);
   assert.equal(nextArgs.port, 3001);
 
-  assert.equal(normalizeStack("1"), "react");
+  assert.equal(normalizeStack("1"), "express");
+  assert.equal(normalizeStack("normal"), "express");
+  assert.equal(normalizeStack("2"), "nextjs");
   assert.equal(normalizeStack("Next.js"), "nextjs");
-  assert.equal(normalizeStack("express"), "express");
+  assert.equal(normalizeStack("3"), "react");
   assert.equal(normalizeLanguage("2"), "ts");
   assert.equal(normalizeLanguage("js"), "js");
 
@@ -335,6 +337,113 @@ test("CLI --nextjs scaffolds JavaScript and TypeScript Next.js App Router + Mong
 
     const tsConfig = JSON.parse(fs.readFileSync(path.join(tsDir, "tsconfig.json"), "utf8"));
     assert.deepEqual(tsConfig.compilerOptions.paths, { "@/*": ["./src/*"] });
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("CLI --yes without stack flag defaults to Normal Backend (express)", () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cas-default-"));
+  const targetDir = path.join(tmpRoot, "default-api");
+
+  try {
+    const res = runCli(["default-api", "--yes", "--no-install"], tmpRoot);
+    assert.equal(res.status, 0, res.stderr || res.stdout);
+    assert.ok(fs.existsSync(path.join(targetDir, "app.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "server.js")));
+    assert.ok(fs.existsSync(path.join(targetDir, "models", "user.model.js")));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("CLI auto-detects existing Next.js TS (src/) and JS (root app/ without alias) projects", () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cas-next-inject-"));
+
+  try {
+    // 1. Existing Next.js TypeScript project with src/ and @/* alias
+    const tsProj = path.join(tmpRoot, "existing-next-ts");
+    fs.mkdirSync(path.join(tsProj, "src", "app"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tsProj, "package.json"),
+      JSON.stringify(
+        {
+          name: "my-existing-next",
+          version: "0.1.0",
+          scripts: { dev: "next dev" },
+          dependencies: { next: "16.0.0", react: "19.0.0" },
+        },
+        null,
+        2
+      )
+    );
+    fs.writeFileSync(
+      path.join(tsProj, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }, null, 2)
+    );
+    fs.writeFileSync(path.join(tsProj, "src", "app", "page.tsx"), "export default function Page() { return null; }\n");
+    fs.writeFileSync(path.join(tsProj, ".env.local"), "EXISTING_KEY=keep_me");
+
+    const tsRes = runCli([".", "--yes", "--no-install"], tsProj);
+    assert.equal(tsRes.status, 0, tsRes.stderr || tsRes.stdout);
+
+    assert.ok(fs.existsSync(path.join(tsProj, "src", "lib", "db.ts")));
+    assert.ok(fs.existsSync(path.join(tsProj, "src", "lib", "auth.ts")));
+    assert.ok(fs.existsSync(path.join(tsProj, "src", "models", "user.model.ts")));
+    assert.ok(fs.existsSync(path.join(tsProj, "src", "app", "api", "health", "route.ts")));
+    assert.ok(fs.existsSync(path.join(tsProj, "src", "app", "api", "auth", "register", "route.ts")));
+    assert.equal(fs.existsSync(path.join(tsProj, "src", "app", "login", "page.tsx")), false);
+    assert.equal(
+      fs.readFileSync(path.join(tsProj, "src", "app", "page.tsx"), "utf8"),
+      "export default function Page() { return null; }\n"
+    );
+
+    const envLocal = fs.readFileSync(path.join(tsProj, ".env.local"), "utf8");
+    assert.match(envLocal, /EXISTING_KEY=keep_me/);
+    assert.match(envLocal, /MONGODB_URI=mongodb:\/\/127\.0\.0\.1:27017\/my_existing_next/);
+    assert.match(envLocal, /JWT_SECRET=[a-f0-9]{64}/);
+
+    const updatedPkg = JSON.parse(fs.readFileSync(path.join(tsProj, "package.json"), "utf8"));
+    assert.equal(updatedPkg.name, "my-existing-next");
+    assert.ok(updatedPkg.dependencies.next);
+    assert.ok(updatedPkg.dependencies.mongoose);
+    assert.ok(updatedPkg.dependencies.bcryptjs);
+    assert.ok(updatedPkg.dependencies.jsonwebtoken);
+    assert.ok(updatedPkg.devDependencies["@types/jsonwebtoken"]);
+
+    // 2. Existing Next.js JavaScript project with root app/ and NO @/* alias
+    const jsProj = path.join(tmpRoot, "existing-next-js");
+    fs.mkdirSync(path.join(jsProj, "app"), { recursive: true });
+    fs.writeFileSync(
+      path.join(jsProj, "package.json"),
+      JSON.stringify(
+        {
+          name: "plain-next-js",
+          dependencies: { next: "16.0.0", react: "19.0.0" },
+        },
+        null,
+        2
+      )
+    );
+
+    const jsRes = runCli([".", "--nextjs", "--yes", "--no-install"], jsProj);
+    assert.equal(jsRes.status, 0, jsRes.stderr || jsRes.stdout);
+
+    assert.ok(fs.existsSync(path.join(jsProj, "lib", "db.js")));
+    assert.ok(fs.existsSync(path.join(jsProj, "models", "user.model.js")));
+    assert.ok(fs.existsSync(path.join(jsProj, "app", "api", "health", "route.js")));
+    assert.equal(fs.existsSync(path.join(jsProj, "src")), false);
+
+    const healthRoute = fs.readFileSync(
+      path.join(jsProj, "app", "api", "health", "route.js"),
+      "utf8"
+    );
+    assert.match(healthRoute, /\.\.\/\.\.\/\.\.\/lib\/db/);
+    assertValidJsSyntax(path.join(jsProj, "lib", "db.js"));
+    assertValidJsSyntax(path.join(jsProj, "lib", "auth.js"));
+    assertValidJsSyntax(path.join(jsProj, "models", "user.model.js"));
+    assertValidJsSyntax(path.join(jsProj, "app", "api", "health", "route.js"));
+    assertValidJsSyntax(path.join(jsProj, "app", "api", "auth", "register", "route.js"));
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

@@ -26,7 +26,7 @@ export function buildExpressProjectFiles(options) {
  * Assemble all generated files for the selected stack.
  */
 export function buildProjectFiles(options) {
-  const stack = options.stack || STACKS.REACT;
+  const stack = options.stack || STACKS.EXPRESS;
 
   if (stack === STACKS.NEXTJS) {
     return buildNextjsProjectFiles(options);

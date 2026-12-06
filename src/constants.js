@@ -5,8 +5,8 @@ export const STACKS = Object.freeze({
 });
 
 export const DEFAULT_CONFIG = {
-  projectName: "my-fullstack-app",
-  stack: STACKS.REACT,
+  projectName: "express-mongo-backend",
+  stack: STACKS.EXPRESS,
   language: "js",
   tailwind: true,
   port: 5000,
@@ -49,13 +49,17 @@ export const REACT_ROOT_DEV_DEPENDENCIES = {
   concurrently: "^9.1.2",
 };
 
+export const NEXTJS_INJECT_DEPENDENCIES = {
+  mongoose: "^9.0.0",
+  bcryptjs: "^3.0.0",
+  jsonwebtoken: "^9.0.2",
+};
+
 export const NEXTJS_DEPENDENCIES = {
   next: "^16.0.0",
   react: "^19.0.0",
   "react-dom": "^19.0.0",
-  mongoose: "^9.0.0",
-  bcryptjs: "^3.0.0",
-  jsonwebtoken: "^9.0.2",
+  ...NEXTJS_INJECT_DEPENDENCIES,
 };
 
 export const NEXTJS_TAILWIND_DEV_DEPENDENCIES = {
