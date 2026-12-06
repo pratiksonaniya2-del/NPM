@@ -4,7 +4,7 @@
   "description": "Zero-dependency CLI to scaffold React (Vite + Express + MongoDB), Next.js (App Router + MongoDB + Auth + Tailwind), or Express-only REST API projects with automatic dependency installation.",
   "type": "module",
   "bin": {
-    "create-api-structure": "./bin/cli.js"
+    "create-api-structure": "bin/cli.js"
   },
   "files": [
     "bin",
