@@ -1,7 +1,7 @@
 {
   "name": "create-api-structure",
-  "version": "1.0.0",
-  "description": "Zero-dependency CLI to scaffold a production-ready ES Module Express + MongoDB backend with MVC folders, JWT auth, Multer, security middleware, and automatic dependency installation.",
+  "version": "2.0.0",
+  "description": "Zero-dependency CLI to scaffold React (Vite + Express + MongoDB), Next.js (App Router + MongoDB + Auth + Tailwind), or Express-only REST API projects with automatic dependency installation.",
   "type": "module",
   "bin": {
     "create-api-structure": "./bin/cli.js"
@@ -21,19 +21,28 @@
     "express",
     "mongodb",
     "mongoose",
-    "backend",
+    "react",
+    "nextjs",
+    "vite",
+    "tailwindcss",
+    "fullstack",
+    "typescript",
     "boilerplate",
     "scaffolder",
     "cli",
-    "starter",
-    "mvc",
     "jwt",
-    "bcrypt",
-    "esm",
-    "nodejs"
+    "esm"
   ],
-  "author": "pratiksonaniyaiam",
+  "author": "Pratik Sonaniya",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pratiksonaniya2-del/NPM.git"
+  },
+  "homepage": "https://github.com/pratiksonaniya2-del/NPM#readme",
+  "bugs": {
+    "url": "https://github.com/pratiksonaniya2-del/NPM/issues"
+  },
   "engines": {
     "node": ">=18.0.0"
   },

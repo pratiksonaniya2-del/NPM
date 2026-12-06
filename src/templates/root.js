@@ -11,11 +11,15 @@ export function sanitizePackageName(name) {
   return cleaned || "express-mongo-backend";
 }
 
-function toDatabaseName(name) {
+export function toDatabaseName(name) {
   return sanitizePackageName(name).replace(/[^a-z0-9]+/g, "_");
 }
 
-export function buildRootFiles({ projectName, port }) {
+export function buildRootFiles({
+  projectName,
+  port,
+  corsOrigin = "http://localhost:3000",
+}) {
   const pkgName = sanitizePackageName(projectName);
   const dbName = toDatabaseName(pkgName);
   const jwtSecret = crypto.randomBytes(32).toString("hex");
@@ -43,7 +47,7 @@ export function buildRootFiles({ projectName, port }) {
     `MONGO_URI=mongodb://127.0.0.1:27017/${dbName}`,
     `JWT_SECRET=${jwtSecret}`,
     "JWT_EXPIRES_IN=7d",
-    "CORS_ORIGIN=http://localhost:3000",
+    `CORS_ORIGIN=${corsOrigin}`,
     "",
   ].join("\n");
 
@@ -53,7 +57,7 @@ export function buildRootFiles({ projectName, port }) {
     `MONGO_URI=mongodb://127.0.0.1:27017/${dbName}`,
     "JWT_SECRET=replace-with-your-super-secret-jwt-key",
     "JWT_EXPIRES_IN=7d",
-    "CORS_ORIGIN=http://localhost:3000",
+    `CORS_ORIGIN=${corsOrigin}`,
     "",
   ].join("\n");
 

@@ -2,7 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEPENDENCIES, DEV_DEPENDENCIES } from "../src/constants.js";
+import {
+  DEPENDENCIES,
+  DEV_DEPENDENCIES,
+  NEXTJS_DEPENDENCIES,
+  REACT_CLIENT_DEPENDENCIES,
+} from "../src/constants.js";
 import { collectOptions, color, parseArgs } from "../src/prompt.js";
 import { scaffoldProject } from "../src/scaffold.js";
 
@@ -16,23 +21,33 @@ function printHelp() {
   const cliName = pkg.name;
   console.log(`
 ${color.bold(cliName)} v${pkg.version}
-Scaffold an ES Module Express + MongoDB backend with MVC folders, starter files, and dependencies.
+Scaffold React (Vite + Express + MongoDB), Next.js (App Router + MongoDB), or Express-only projects.
 
 ${color.bold("Usage:")}
   npx ${cliName} [project-folder] [options]
-  npx ${cliName} . [options]
+  npm create api-structure [project-folder] -- [options]
 
-${color.bold("Options:")}
-  -y, --yes         Skip prompts and use default values
-  -p, --port <num>  Set initial PORT in .env (default: 5000)
-  --no-install      Generate structure without running npm install
-  --force           Overwrite conflicting files in target folder
-  -h, --help        Show this help message
-  -v, --version     Show package version
+${color.bold("Stack Options:")}
+  -s, --stack <name>  Select stack: react | nextjs | express
+  --react             Full-stack React (Vite + Tailwind) + Express & MongoDB
+  --next, --nextjs    Next.js App Router + MongoDB + Auth + Tailwind CSS
+  --express           Express + MongoDB REST API backend only
+  --js / --ts         Language for Next.js (default: js)
+  --tailwind          Include Tailwind CSS in Next.js (default: true)
+  --no-tailwind       Skip Tailwind CSS in Next.js
+
+${color.bold("General Options:")}
+  -y, --yes           Skip prompts and use defaults (default stack: react)
+  -p, --port <num>    Set server port (default: 5000 for react/express, 3000 for nextjs)
+  --no-install        Generate structure without running npm install
+  --force             Overwrite conflicting files in target folder
+  -h, --help          Show this help message
+  -v, --version       Show package version
 
 ${color.bold("Included Packages:")}
-  Dependencies:     ${Object.keys(DEPENDENCIES).join(", ")}
-  DevDependencies:  ${Object.keys(DEV_DEPENDENCIES).join(", ")}
+  Express/Server:   ${Object.keys(DEPENDENCIES).join(", ")} (+ ${Object.keys(DEV_DEPENDENCIES).join(", ")})
+  React Client:     ${Object.keys(REACT_CLIENT_DEPENDENCIES).join(", ")}, vite, tailwindcss
+  Next.js:          ${Object.keys(NEXTJS_DEPENDENCIES).join(", ")}, tailwindcss
 `);
 }
 
